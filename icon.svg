@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" font-family="Open Sans"><rect width="100%" height="100%" fill="#10121c"/><path fill="#aaa0ff" d="M2 7H15L25 29 20 42Z"/><path fill="#74eadf" d="M21 42 33 7H46L28 42Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><defs>
+<linearGradient id="vio"><stop stop-color="#372179"/><stop offset=".48" stop-color="#8752fa"/><stop offset="1" stop-color="#c39dff"/></linearGradient>
+<linearGradient id="r" x2=".8" y2=".5"><stop stop-color="#fbf9ff"/><stop offset=".29" stop-color="#e6dcff"/><stop offset=".5" stop-color="#a588ff"/><stop offset=".66" stop-color="#7440f2"/><stop offset=".84" stop-color="#bc89ff"/><stop offset="1" stop-color="#f5e4ff"/></linearGradient>
+<linearGradient id="glow" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#eee9ff"/></linearGradient>
+<filter id="fog" x="-60%" y="-80%" width="220%" height="260%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="32"/></filter>
+<filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs><rect x="0" y="0" width="64" height="64" rx="16" fill="#faf8ff"/><g transform="translate(10 12)"><path d="M0 5Q10 -3 17 7L30 32Q22 46 13 32Z" fill="#321568"/><path d="M12 30C23 40 22 -6 46 4L32 31Q24 48 12 30Z" fill="url(#vio)"/><path fill="#9a64ff" d="M35 33Q41 32 42 26Q43 32 49 33Q43 34 42 40Q41 34 35 33Z"/></g></svg>

@@ -1,32 +1,35 @@
-def start(w,h):return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" font-family="Open Sans"><rect width="100%" height="100%" fill="#10121c"/>'
-def rect(x,y,w,h,c,r=0):return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="#{c}"/>'
-def txt(x,y,t,s=16,c="f6f3ed",b=500):return f'<text x="{x}" y="{y}" font-size="{s}" fill="#{c}" font-weight="{b}">{t}</text>'
-import random
-random.seed(7)
-logo='<path fill="#aaa0ff" d="M2 7H15L25 29 20 42Z"/><path fill="#74eadf" d="M21 42 33 7H46L28 42Z"/>'
-a=start(960,132)+'<g transform="translate(30 42)">'+logo+'</g>'+txt(86,80,'Velora',39,b=700)+rect(230,54,73,29,'282941',14)+txt(244,74,'v1.1.0',14,'c5c1ff',600)
-a+='<g transform="translate(83 0) scale(.71 1)"><defs><radialGradient id="sky"><stop stop-color="#6645ac"/><stop offset="1" stop-color="#10121c"/></radialGradient><linearGradient id="moon" x2="0" y2="1"><stop stop-color="#fff4df"/><stop offset="1" stop-color="#ff94ca"/></linearGradient></defs><ellipse cx="530" cy="72" rx="218" ry="70" fill="url(#sky)"/>'
-for i in range(72):
- x=random.randint(345,726);y=random.randint(20,110)
- a+=f'<circle cx="{x}" cy="{y}" r="{random.choice([.5,.7,1])}" fill="#c5c7fc"/>'
-a+='<circle cx="553" cy="67" r="37" transform="translate(553 0) scale(1.408 1) translate(-553 0)" fill="url(#moon)"/>'
-for c,p in [('7462bf','318 119 424 68 478 97 524 74 561 92 610 56 733 120'),('423c8f','319 124 389 94 417 99 474 68 540 107 606 78 642 94 672 75 760 128'),('29295d','312 128 418 91 509 120 589 89 646 102 707 90 770 129'),('10121c','301 99 354 95 401 111 484 104 539 119 648 94 708 108 785 85')]:
- a+=f'<polygon fill="#{c}" points="{p} 770 161 300 161"/>'
-a+='<path stroke="#fff" d="M453 45h8m-4 -4v8M627 32h6m-3 -3v6"/>'
-a+='</g>'
-open('header.svg','w').write(a+'</svg>')
-open('icon.svg','w').write(start(48,48)+logo+'</svg>')
-a=start(960,620)+a[a.index("<rect"):]
-for i,x in enumerate([32,488]):
- a+=rect(x,138,440,354,'363b54',22)+rect(x+1,139,438,352,'1b1f30',21)+rect(x+22,211,396,1,'363b54')
- a+=txt(x+24,182,['Авто  ·  RU / EN','Русский'][i],18,b=600)+txt(x+362,181,'⌄',21,'a99fff')
- a+=txt(x+24,264,['Just beyond the horizon.','Сразу за горизонтом.'][i],24,['f6f3ed','9aeade'][i])
- a+=txt(x+24,461,['24 / 5 000','Перевод'][i],14,'aeafb4')
- a+=rect(x+273,433,145,40,'2a2f46',12)+txt(x+(319 if i else 296),459,['×   Очистить','     Копировать'][i],15)
-a+='<path d="M782 448h10v12h-10z M785 445h10v12" stroke="white" fill="none"/>'+rect(454,148,52,52,'10121c',26)+'<defs><linearGradient id="rim" x2="1" y2="1"><stop stop-color="#a99dff"/><stop offset="1" stop-color="#6febdb"/></linearGradient><linearGradient id="cta"><stop stop-color="#8aeada"/><stop offset="1" stop-color="#94cbff"/></linearGradient></defs><circle cx="480" cy="174" r="22" fill="#20263d" stroke="url(#rim)" stroke-width="2"/><path d="M471 170h18l-5 -5M489 178h-18l5 5" fill="none" stroke="#a8f4e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
-a+=txt(32,544,'Готово',17,b=600)+txt(32,574,'Текст отправляется в MyMemory. Не вводи личные данные.',14,'aeafb4')+rect(676,524,252,60,'8aeada',17)+txt(720,561,'Перевести',19,'191719',700)+txt(870,562,'→',25,'191719')
-for x,y,width,name in [(626,47,115,'◷  История'),(749,47,129,'☆  Избранное'),(174,433,121,'Вставить'),(709,433,42,'★')]:
- a+=rect(x,y,width,40,'2a2f46',12)+txt(x+(12 if width==42 else 13),y+26,name,15,'ffcd68' if width==42 else 'dedfff')
-a+=rect(886,47,42,40,'2a2f46',12)+'<path d="M909 58l7 7 -3 1 -5 5 -1 4 -8 -8 4 -1 5 -5Z M903 71l-5 5" stroke="#aca2ff" stroke-width="1.6" fill="none"/>'
-a=a.replace('fill="#8aeada"','fill="url(#cta)"')
-open('preview.svg'  ,'w').write(a+'</svg>')
+from pathlib import Path
+def rect(x,y,w,h,c,r=0):
+ return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{c}"/>'
+def text(x,y,t,size=15,c='#211931',weight=500):
+ return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{c}">{t}</text>'
+start='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" font-family="Inter">'
+defs='''<defs>
+<linearGradient id="vio"><stop stop-color="#372179"/><stop offset=".48" stop-color="#8752fa"/><stop offset="1" stop-color="#c39dff"/></linearGradient>
+<linearGradient id="r" x2=".8" y2=".5"><stop stop-color="#fbf9ff"/><stop offset=".29" stop-color="#e6dcff"/><stop offset=".5" stop-color="#a588ff"/><stop offset=".66" stop-color="#7440f2"/><stop offset=".84" stop-color="#bc89ff"/><stop offset="1" stop-color="#f5e4ff"/></linearGradient>
+<linearGradient id="glow" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#eee9ff"/></linearGradient>
+<filter id="fog" x="-60%" y="-80%" width="220%" height="260%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="32"/></filter>
+<filter id="soft" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>'''
+mark='<path d="M0 5Q10 -3 17 7L30 32Q22 46 13 32Z" fill="#321568"/><path d="M12 30C23 40 22 -6 46 4L32 31Q24 48 12 30Z" fill="url(#vio)"/><path fill="#9a64ff" d="M35 33Q41 32 42 26Q43 32 49 33Q43 34 42 40Q41 34 35 33Z"/>' 
+Path('icon.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'+defs+rect(0,0,64,64,'#faf8ff',16)+'<g transform="translate(10 12)">'+mark+'</g></svg>')
+a=start+defs+rect(0,0,960,620,'url(#glow)')+'''<g filter="url(#fog)"><ellipse cx="800" cy="52" rx="335" ry="133" fill="#caa6ff"/><ellipse cx="115" cy="599" rx="290" ry="108" fill="#a994ff"/><ellipse cx="594" cy="614" rx="234" ry="64" fill="#ffdff6"/></g>
+<g filter="url(#soft)"><path fill="url(#r)" d="M154 184C353 166 336 -118 573 19S868 262 1020 -87L1040 213H151Z"/>
+<path fill="url(#r)" d="M-60 712C160 413 272 757 489 524S929 672 1045 346V695Z"/></g>
+<path d="M300 140C523 -169 638 206 962 116M-8 552C204 758 509 417 662 589" stroke="white" stroke-opacity=".6" fill="none"/>
+<g transform="translate(36 37)">'''+mark+'</g>'+text(90,70,'Velora',37,weight=700)+rect(218,46,65,25,'#eee8ff',13)+text(228,63,'v1.2.0',13,'#6240b4',600)
+a+=rect(33,128,894,440,'#493271',34).replace('<rect','<rect opacity=".16" filter="url(#fog)"')+rect(30,113,900,453,'white',32)+rect(480,200,1,274,'#e9e6f2')+rect(56,197,848,1,'#e9e6f2')+rect(56,486,848,1,'#e9e6f2')
+a+=text(56,543,'Текст отправляется в MyMemory. Не вводи личные данные.',13,'#746c86')
+Path('surface.svg').write_text(a+'</svg>')
+for x,w,n,icon in [(626,115,'История','M6 6a8 8 0 1 1 -1 9M6 2v5H1M12 7v5l4 2'),(749,129,'Избранное','M12 2l3 6 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1Z'),(886,42,'','M14 2l8 8 -4 1 -5 6 -5 -5 5 -6Z M10 15l-7 7')]:
+ a+=rect(x,47,w,40,'#faf8ff',20)+text(x+37,72,n,14)+f'<path transform="translate({x+11} 57) scale(.85)" d="{icon}" fill="none" stroke="#48366f" stroke-width="1.7" stroke-linejoin="round"/>'
+for i,x in enumerate([56,512]):
+ a+=text(x,163,['Авто  ·  RU / EN','Русский'][i],18,weight=600)+f'<path d="M{x+343} 153l5 5 5 -5" stroke="#6540c8" stroke-width="2" fill="none"/>'
+a+=rect(454,130,52,52,'#eee9ff',26)+'<path d="M471 152h18l-5 -5M489 160h-18l5 5" fill="none" stroke="#5a31bb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+a+=text(56,249,'A little more light, please.',23)+text(512,249,'Чуть больше света, пожалуйста.',23,'#623bc1')
+a+=text(56,458,'28 / 5 000',14,'#716980')+text(512,458,'Перевод',14,'#716980')
+for x,width,t in [(174,121,'Вставить'),(305,145,'Очистить'),(709,42,''),(761,145,'Копировать')]:
+ a+=rect(x,433,width,40,'#f4f2fa',16)+text(x+35,458,t,14)
+a+='<path d="M188 447h11v13h-11Z M191 445h5v4h-5Z M319 448l10 10m-10 0 10 -10 M775 449h10v12h-10z M778 446h10v12 M730 445l3 5 6 1 -5 5 1 5 -5 -3 -5 3 1 -5 -5 -5 6 -1Z" fill="none" stroke="#634bb0" stroke-width="1.5" stroke-linejoin="round"/>'
+a+=text(56,520,'Готово',16,weight=600)+rect(676,499,230,54,'#241839',27)+text(712,532,'Перевести',17,'white',600)+'<path d="M853 526h20l-7 -7m7 7 -7 7" stroke="white" stroke-width="2" fill="none"/>'
+Path('preview.svg').write_text(a+'</svg>')
