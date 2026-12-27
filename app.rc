@@ -1,8 +1,11 @@
 1 ICON "Velora.ico"
-2 RCDATA "surface.png"
+2 RCDATA "night.png"
+3 RCDATA "surface.png"
+4 RCDATA "sunset.png"
+5 RCDATA "lagoon.png"
 1 VERSIONINFO
-FILEVERSION 1,2,0,0
-PRODUCTVERSION 1,2,0,0
+FILEVERSION 1,3,0,0
+PRODUCTVERSION 1,3,0,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -12,8 +15,8 @@ BEGIN
   BEGIN
    VALUE "ProductName", "Velora"
    VALUE "FileDescription", "Velora Translator"
-   VALUE "FileVersion", "1.2.0"
-   VALUE "ProductVersion", "1.2.0"
+   VALUE "FileVersion", "1.3.0"
+   VALUE "ProductVersion", "1.3.0"
   END
  END
  BLOCK "VarFileInfo"

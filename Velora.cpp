@@ -9,7 +9,7 @@
 #include <nlohmann/json.hpp>
 #include <thread>
 using namespace std;
-HWND w,h[15]; bool pinned=false; HFONT normal,bold;
+HWND w,h[16]; bool pinned=false; HFONT normal,bold;
 COLORREF bg=RGB(249,247,255),card=RGB(255,255,255),ink=RGB(33,25,49),dim=RGB(113,105,128),mint=RGB(110,233,198);
 HBRUSH brush=CreateSolidBrush(card);
 const wchar_t* names[]={L"Русский",L"Английский",L"Шведский",L"Немецкий",L"Французский",L"Испанский",L"Украинский",L"Польский",L"Турецкий",L"Итальянский",L"Португальский",L"Арабский",L"Китайский",L"Японский"};
@@ -63,7 +63,7 @@ void go(){
  thread([s,a,b]{
  auto r=new Result;
  try{
- Handle session{WinHttpOpen(L"Velora/1.2.0",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,NULL,NULL,0)};
+ Handle session{WinHttpOpen(L"Velora/1.3.0",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,NULL,NULL,0)};
  WinHttpSetTimeouts(session.p,5000,5000,8000,15000);
  Handle host{WinHttpConnect(session.p,L"api.mymemory.translated.net",443,0)};
  string u(WideCharToMultiByte(CP_UTF8,0,s.data(),s.size(),NULL,0,NULL,NULL),0);
@@ -104,9 +104,21 @@ void label(HDC d,RECT r,const wchar_t*t,HFONT f,COLORREF c,int align=0){
  auto old=SelectObject(d,f);SetBkMode(d,TRANSPARENT);SetTextColor(d,c);
  DrawText(d,t,-1,&r,DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX|align);SelectObject(d,old);}
 HDC scene;
+struct Palette {
+ const wchar_t* name;
+ COLORREF background,paper,text,muted,button,edge,accent,result,end,contrast;
+};
+const Palette palettes[]={
+#include "palette.inc"
+};
+int themeIndex=0;
+Palette colors=palettes[0];
+HDC scenes[4]={};
+HBRUSH statusBrush=nullptr;
+const wchar_t* settingsKey=L"Software\\Velora";
 void setupSurface(HWND window){
  auto module=GetModuleHandle(NULL);
- auto resource=FindResource(module,MAKEINTRESOURCE(2),RT_RCDATA);
+ auto resource=FindResource(module,MAKEINTRESOURCE(2+themeIndex),RT_RCDATA);
  if(!resource)return;
  auto bytes=(BYTE*)LockResource(LoadResource(module,resource));
  auto stream=SHCreateMemStream(bytes,SizeofResource(module,resource));
@@ -121,6 +133,35 @@ void setupSurface(HWND window){
  }
  stream->Release();
 }
+void setTheme(int next,bool save){
+ if(next<0||next>=4)return;
+ themeIndex=next;
+ colors=palettes[next];
+ bg=colors.background;card=colors.paper;ink=colors.text;dim=colors.muted;violet=colors.accent;
+ if(brush)DeleteObject(brush);
+ if(statusBrush)DeleteObject(statusBrush);
+ brush=CreateSolidBrush(card);
+ statusBrush=CreateSolidBrush(next==1?card:bg);
+ BOOL dark=next!=1;
+ DwmSetWindowAttribute(w,20,&dark,sizeof dark);
+ DwmSetWindowAttribute(w,35,&bg,sizeof bg);
+ scene=scenes[next];
+ if(!scene){setupSurface(w);scenes[next]=scene;}
+ if(save){
+ DWORD value=next;
+ auto result=RegSetKeyValueW(HKEY_CURRENT_USER,settingsKey,L"Theme",REG_DWORD,&value,sizeof value);
+ status(result==ERROR_SUCCESS?wstring(L"Тема · ")+colors.name:L"Тема выбрана только до закрытия");
+ RedrawWindow(w,NULL,NULL,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN|RDW_UPDATENOW);
+ }
+}
+void themeMenu(){
+ HMENU menu=CreatePopupMenu();
+ for(int i=0;i<4;++i)AppendMenuW(menu,MF_STRING|(i==themeIndex?MF_CHECKED:0),i+1,palettes[i].name);
+ RECT r;GetWindowRect(h[15],&r);
+ int choice=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_BOTTOMALIGN,r.left,r.top,0,w,NULL);
+ DestroyMenu(menu);
+ if(choice)setTheme(choice-1,true);
+}
 void backdrop(HDC d,HWND target,RECT rect){
  POINT point={0,0};
  MapWindowPoints(target,w,&point,1);
@@ -131,7 +172,7 @@ void glyph(HDC d,int id,int x,int y,bool marked=false){
  using namespace Gdiplus;
  Graphics g(d);g.SetSmoothingMode(SmoothingModeAntiAlias);
  g.TranslateTransform(float(x),float(y));
- Color c=id==8||(id==14&&marked)?Color(255,255,255,255):marked?Color(255,202,124,12):Color(255,92,57,171);
+ Color c;c.SetFromCOLORREF(id==8||(id==14&&marked)?colors.contrast:marked?RGB(223,152,31):violet);
  Pen p(c,id==8?2.0f:1.6f);
  p.SetLineJoin(LineJoinRound);p.SetLineCap(LineCapRound,LineCapRound,DashCapRound);
  auto path=[&](initializer_list<Point> pts){g.DrawLines(&p,pts.begin(),INT(pts.size()));};
@@ -153,12 +194,16 @@ void paintButton(DRAWITEMSTRUCT* a){
  int i=a->CtlID;auto d=a->hDC;RECT r=a->rcItem;
  bool active=hover==i||a->itemState&ODS_FOCUS,down=a->itemState&ODS_SELECTED;
  backdrop(d,a->hwndItem,r);
- COLORREF base=down?RGB(214,202,251):active?RGB(231,224,255):RGB(244,242,250);
+ COLORREF base=active||down?colors.edge:colors.button;
+ if(i==15){
+ box(d,r,base,20);wstring caption=wstring(L"Тема · ")+colors.name;
+ label(d,{4,0,133,42},caption.c_str(),small,ink,DT_CENTER);glyph(d,15,138,21);return;
+ }
  if(i==14){
- box(d,r,pinned?RGB(88,46,188):active?base:RGB(250,248,255),19);
+ box(d,r,pinned?colors.end:base,19);
  glyph(d,i,21,20,pinned);return;}
  if(i>=10){
- box(d,r,i<=11&&!active?RGB(250,248,255):base,i<=11?19:16);
+ box(d,r,base,i<=11?19:16);
  if(i==13){
  auto &stars=sessionData.stars;
  bool on=find(stars.begin(),stars.end(),current())!=stars.end();
@@ -168,8 +213,8 @@ void paintButton(DRAWITEMSTRUCT* a){
  label(d,{37,0,r.right,40},readText(i).c_str(),small,ink);}
  return;}
  if(i==8){
- box(d,r,busy?RGB(106,94,133):down?RGB(63,36,122):active?RGB(92,50,188):RGB(36,24,57),26);
- label(d,{0,0,170,54},busy?L"Перевожу…":L"Перевести",bold,bg,DT_CENTER);
+ box(d,r,busy?dim:active?colors.result:colors.end,26,busy||themeIndex==1?0:colors.result);
+ label(d,{0,0,170,54},busy?L"Перевожу…":L"Перевести",bold,colors.contrast,DT_CENTER);
  glyph(d,i,188,27);return;}
  if(i<=2){
  if(active)box(d,r,base,16);
@@ -178,9 +223,9 @@ void paintButton(DRAWITEMSTRUCT* a){
  else if(i==3){
  using namespace Gdiplus;
  Graphics g(d);g.SetSmoothingMode(SmoothingModeAntiAlias);
- SolidBrush center(active?Color(255,220,206,255):Color(255,238,233,255));
+ Color cc;cc.SetFromCOLORREF(base);SolidBrush center(cc);
  g.FillEllipse(&center,0,0,51,51);
- Pen arrow(Color(255,90,49,187),2.2f);
+ cc.SetFromCOLORREF(violet);Pen arrow(cc,2.2f);
  arrow.SetLineCap(LineCapRound,LineCapRound,DashCapRound);
  arrow.SetLineJoin(LineJoinRound);
  if(down)g.TranslateTransform(0.f,1.f);
@@ -197,20 +242,22 @@ LRESULT CALLBACK editor(HWND e,UINT m,WPARAM p,LPARAM l){
  if(m==WM_MOUSEWHEEL){SendMessage(e,EM_LINESCROLL,0,-3*GET_WHEEL_DELTA_WPARAM(p)/120);return 0;} auto result=CallWindowProc(editProc,e,m,p,l);if(m==WM_SETFOCUS||m==WM_KILLFOCUS)InvalidateRect(e,NULL,TRUE);
  if(m==WM_PAINT&&!GetWindowTextLength(e)&&GetFocus()!=e){
  auto d=GetDC(e);RECT r;GetClientRect(e,&r);r.bottom=34;
- label(d,r,e==h[4]?L"Введи или вставь текст…":busy?L"Перевожу…":L"Здесь появится перевод",normal,RGB(120,112,137));ReleaseDC(e,d);}
+ label(d,r,e==h[4]?L"Введи или вставь текст…":busy?L"Перевожу…":L"Здесь появится перевод",normal,dim);ReleaseDC(e,d);}
  return result;
 }
 LRESULT CALLBACK proc(HWND v,UINT m,WPARAM p,LPARAM l){
  switch(m){
  case WM_CREATE:{
- w=v;setupSurface(v);BOOL dark=FALSE;DwmSetWindowAttribute(v,20,&dark,sizeof dark);
+ w=v;DWORD choice=0,size=sizeof choice;
+ if(RegGetValueW(HKEY_CURRENT_USER,settingsKey,L"Theme",RRF_RT_REG_DWORD,NULL,&choice,&size)!=ERROR_SUCCESS||choice>=4)choice=0;
+ setTheme(choice,false);
  auto font=[](int n,int weight){return CreateFont(-n,0,0,0,weight,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");};
  normal=font(23,400);bold=font(18,600);small=font(15,500);
  DwmSetWindowAttribute(v,35,&bg,sizeof bg);
  auto add=[](int i,LPCWSTR type,LPCWSTR text,int x,int y,int width,int height,DWORD style){
  h[i]=CreateWindow(type,text,WS_CHILD|WS_VISIBLE|WS_TABSTOP|style,x,y,width,height,w,(HMENU)(intptr_t)i,NULL,NULL);SendMessage(h[i],WM_SETFONT,(WPARAM)normal,1);};
  for(int i:{1,2}){
- add(i,L"BUTTON",L"",46+(i-1)*456,132,370,48,BS_OWNERDRAW);
+ add(i,L"BUTTON",L"",46+(i-1)*466,132,360,48,BS_OWNERDRAW);
  selectLang(i,i==1?14:0);
  add(i+3,L"EDIT",L"",56+(i-1)*456,222,392,195,ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN|(i==2?ES_READONLY:0));
  }
@@ -225,17 +272,19 @@ LRESULT CALLBACK proc(HWND v,UINT m,WPARAM p,LPARAM l){
  add(11,L"BUTTON",L"Избранное",749,47,129,40,BS_OWNERDRAW);
  add(12,L"BUTTON",L"Вставить",174,433,121,40,BS_OWNERDRAW);
  add(13,L"BUTTON",L"В избранное",709,433,42,40,BS_OWNERDRAW);
- add(9,L"STATIC",L"Ctrl + Enter  для перевода",56,498,592,27,SS_LEFT);
+ add(15,L"BUTTON",L"Тема",494,505,157,42,BS_OWNERDRAW);
+ add(9,L"STATIC",L"Ctrl + Enter  для перевода",56,498,425,27,SS_LEFT);
  SendMessage(h[9],WM_SETFONT,(WPARAM)bold,1);
  editProc=(WNDPROC)SetWindowLongPtr(h[4],GWLP_WNDPROC,(LONG_PTR)editor);SetWindowLongPtr(h[5],GWLP_WNDPROC,(LONG_PTR)editor);
  SetTimer(v,1,60,NULL);
  SetFocus(h[4]);return 0;}
  case WM_TIMER:{
  POINT pt;GetCursorPos(&pt);HWND hit=WindowFromPoint(pt);int next=0;
- for(int i:{1,2,3,6,7,8,10,11,12,13,14})if(hit==h[i])next=i;
+ for(int i:{1,2,3,6,7,8,10,11,12,13,14,15})if(hit==h[i])next=i;
  if(next!=hover){if(hover)InvalidateRect(h[hover],NULL,FALSE);hover=next;if(next)InvalidateRect(hit,NULL,FALSE);}return 0;}
  case WM_COMMAND:{
  int id=LOWORD(p);
+ if(id==15){themeMenu();return 0;}
  if(id==14){
  if(SetWindowPos(w,pinned?HWND_NOTOPMOST:HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE)){
  pinned=!pinned;InvalidateRect(h[14],NULL,FALSE);
@@ -263,7 +312,9 @@ LRESULT CALLBACK proc(HWND v,UINT m,WPARAM p,LPARAM l){
  return 0;}
  case WM_APP:{auto r=(Result*)l;busy=false;InvalidateRect(h[5],NULL,TRUE);for(int i:{1,2,3,4,6,7,8,10,11,12,13})EnableWindow(h[i],TRUE);SetWindowText(h[5],r->text.c_str());if(!r->text.empty())sessionData.remember(current());InvalidateRect(h[13],NULL,FALSE);status(r->msg);delete r;return 0;}
  case WM_CTLCOLOREDIT:case WM_CTLCOLORSTATIC:case WM_CTLCOLORLISTBOX:{
- SetTextColor((HDC)p,(HWND)l==h[5]?RGB(98,59,193):ink);SetBkColor((HDC)p,card);return (LRESULT)((ULONG_PTR)brush);}
+ bool info=(HWND)l==h[9];
+ SetTextColor((HDC)p,(HWND)l==h[5]?colors.result:ink);
+ SetBkColor((HDC)p,info&&themeIndex!=1?bg:card);return (LRESULT)(info?statusBrush:brush);}
  case WM_DRAWITEM:paintButton((DRAWITEMSTRUCT*)l);return TRUE;
  case WM_PAINT:{PAINTSTRUCT ps;auto d=BeginPaint(v,&ps);
  RECT canvas{0,0,960,620};backdrop(d,v,canvas);
@@ -277,5 +328,5 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,PWSTR,int){
  Gdiplus::GdiplusStartupInput init;ULONG_PTR token;Gdiplus::GdiplusStartup(&token,&init,NULL);
  WNDCLASS c{};c.hIcon=LoadIcon(inst,MAKEINTRESOURCE(1));c.lpfnWndProc=proc;c.hInstance=inst;c.lpszClassName=L"Velora";c.hCursor=LoadCursor(NULL,IDC_ARROW);c.hbrBackground=CreateSolidBrush(bg);RegisterClass(&c);
  DWORD style=WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_CLIPCHILDREN;RECT r{0,0,960,620};AdjustWindowRect(&r,style,FALSE);
- if(!CreateWindow(c.lpszClassName,L"Velora 1.2.0 — Переводчик",style|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,NULL,NULL,inst,NULL))return 1;
- MSG msg;while(GetMessage(&msg,NULL,0,0)>0){if(msg.message==WM_KEYDOWN&&msg.wParam=='T'&&GetKeyState(VK_CONTROL)<0){if(!(msg.lParam&(1<<30)))SendMessage(w,WM_COMMAND,14,0);continue;}if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN&&GetKeyState(VK_CONTROL)<0){go();continue;}if(!IsDialogMessage(w,&msg)){TranslateMessage(&msg);DispatchMessage(&msg);}}return 0;}
+ if(!CreateWindow(c.lpszClassName,L"Velora 1.3.0 — Переводчик",style|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,NULL,NULL,inst,NULL))return 1;
+ MSG msg;while(GetMessage(&msg,NULL,0,0)>0){if(msg.message==WM_KEYDOWN&&msg.wParam==VK_F6){if(!(msg.lParam&(1<<30)))setTheme((themeIndex+1)%4,true);continue;}if(msg.message==WM_KEYDOWN&&msg.wParam=='T'&&GetKeyState(VK_CONTROL)<0){if(!(msg.lParam&(1<<30)))SendMessage(w,WM_COMMAND,14,0);continue;}if(msg.message==WM_KEYDOWN&&msg.wParam==VK_RETURN&&GetKeyState(VK_CONTROL)<0){go();continue;}if(!IsDialogMessage(w,&msg)){TranslateMessage(&msg);DispatchMessage(&msg);}}return 0;}

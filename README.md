@@ -1,8 +1,8 @@
-# Velora · 1.2.0
+# Velora · 1.3.0
 
 Переводчик для Windows 11 x64. Выбор из 14 языков, автоматический выбор между русским и английским по алфавиту, перевод по Ctrl + Enter и копирование результата.
  
-В версии 1.2.0 — светлый интерфейс, новый логотип и векторные значки кнопок.
+Выберите оформление кнопкой «Тема» рядом с «Перевести» или нажмите F6. Доступны «Полночь», «Сирень», «Закат» и «Лагуна». При первом запуске выбрана «Полночь». В профиле Windows сохраняется только номер темы.
 
 В версии 1.1.0 появились вставка из буфера, история последних 20 переводов и избранное. Нажмите звезду рядом с переводом, чтобы сохранить его до закрытия программы. История и избранное хранятся в памяти и очищаются при выходе. Кнопка с булавкой или Ctrl + T закрепляет окно поверх других. Повторное нажатие снимает закрепление.
 
@@ -11,7 +11,7 @@
 <a id="download"></a>
 ## Загрузка
 
-[Скачать Velora.exe для Windows 11 x64](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora.exe) · [ZIP](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora-1.2.0-Win64.zip)
+[Скачать Velora.exe для Windows 11 x64](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora.exe) · [ZIP](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora-1.3.0-Win64.zip)
 
 Запусти Velora.exe. Если скачан ZIP, сначала распакуй его.
 
@@ -21,4 +21,4 @@
 
 Понадобятся MinGW-w64 с POSIX threads, windres и заголовочные файлы nlohmann/json. В терминале MSYS2 UCRT64 выполни `bash build.sh`. Для проверки обработки HTML-сущностей выполни `g++ -std=c++17 test.cpp -o test.exe && ./test.exe`.
 
-Файлы surface.png и Velora.ico уже подготовлены для сборки. Для пересоздания графики нужны Python 3, Inter, Inkscape и ImageMagick. Запусти `bash render.sh` перед сборкой.
+Ресурсы тем и значок Velora.ico уже подготовлены для сборки. Для пересоздания графики нужны Python 3, Inter, Inkscape и ImageMagick. Запусти `bash render.sh` перед сборкой.
