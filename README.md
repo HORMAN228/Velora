@@ -7,9 +7,9 @@
 <a id="download"></a>
 ## Загрузка
 
-[Скачать Velora 1.0.0 для Windows x64](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora-1.0.0-Win64.zip)
+[Скачать Velora.exe для Windows 11 x64](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora.exe) · [ZIP](https://github.com/HORMAN228/Velora/raw/refs/heads/main/Velora-1.0.0-Win64.zip)
 
-Распакуй ZIP и запусти Velora.exe.
+Запусти Velora.exe. Если скачан ZIP, сначала распакуй его.
 
 Текст переводится через MyMemory. Сервис ограничивает объём запросов. Не отправляй конфиденциальные данные.
 
